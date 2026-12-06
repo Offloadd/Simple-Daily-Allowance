@@ -330,19 +330,43 @@ function updateNonMonthlySettings() {
     saveAndUpdate();
 }
 
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+// Accumulation for the current month only: counts from the 1st of this month
+// (or from the Non Monthly start date, if that is later) through today.
 function calculateNonMonthlyAccumulated() {
-    const start = new Date(data.nonMonthlyStart + 'T00:00:00');
-    const today = new Date(getPSTDate() + 'T00:00:00');
+    const todayStr   = getPSTDate();
+    const monthStart = todayStr.slice(0, 8) + '01';
+    const startStr   = data.nonMonthlyStart > monthStart ? data.nonMonthlyStart : monthStart;
+    const start = new Date(startStr + 'T00:00:00');
+    const today = new Date(todayStr + 'T00:00:00');
     const days  = Math.round((today - start) / 86400000) + 1;
     return days > 0 ? days * data.nonMonthlyRate : 0;
 }
 
+// A category counts as "this month" if its name contains the current month's name
+// (and, if the name includes a 4-digit year, that year matches too).
+function isCurrentMonthCategory(cat) {
+    const today = getPSTDate();
+    const year  = today.slice(0, 4);
+    const month = MONTH_NAMES[parseInt(today.slice(5, 7)) - 1].toLowerCase();
+    const name  = cat.name.toLowerCase();
+    if (!name.includes(month)) return false;
+    const yearMatch = name.match(/\b(\d{4})\b/);
+    return !yearMatch || yearMatch[1] === year;
+}
+
 function renderNonMonthlyStats() {
     const accumulated = calculateNonMonthlyAccumulated();
-    const listed      = (data.wishlist || []).reduce((s, i) => s + i.amount, 0);
+    const monthName   = MONTH_NAMES[parseInt(getPSTDate().slice(5, 7)) - 1];
+    const currentIds  = (data.wishlistCategories || []).filter(isCurrentMonthCategory).map(c => c.id);
+    const listed      = (data.wishlist || [])
+        .filter(i => currentIds.includes(i.categoryId))
+        .reduce((s, i) => s + i.amount, 0);
     const diff        = accumulated - listed;
     document.getElementById('nm-accumulated').textContent = `$${accumulated.toFixed(2)}`;
-    document.getElementById('nm-rateLabel').textContent   = `$${Number(data.nonMonthlyRate).toFixed(2)} / day`;
+    document.getElementById('nm-rateLabel').textContent   = `${monthName} · $${Number(data.nonMonthlyRate).toFixed(2)} / day`;
+    document.getElementById('nm-listed').previousElementSibling.textContent = `Total Listed (${monthName})`;
     document.getElementById('nm-listed').textContent      = `$${listed.toFixed(2)}`;
     const diffEl = document.getElementById('nm-diff');
     diffEl.textContent = `${diff < 0 ? '-' : ''}$${Math.abs(diff).toFixed(2)}`;
