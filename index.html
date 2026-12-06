@@ -86,7 +86,10 @@
             <div class="wishlist-section">
                 <h2>
                     <span id="title-wishList">⭐ Non Monthlies</span>
-                    <button class="toggle-btn" onclick="toggleSection('wishList')">Hide</button>
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <span id="nm-hiddenBadge" style="display:none; font-size:0.85em; font-weight:bold;"></span>
+                        <button class="toggle-btn" onclick="toggleSection('wishList')">Hide</button>
+                    </div>
                 </h2>
                 <div id="wishListContent" class="collapsible-content">
 
