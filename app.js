@@ -308,7 +308,7 @@ function updateNmBadge() {
     const el = document.getElementById('nm-hiddenBadge');
     if (!el) return;
     if (data.sectionVisibility.wishList) { el.style.display = 'none'; return; }
-    const diff = calculateNonMonthlyAccumulated() - calculateNonMonthlyListed();
+    const diff = calculateNonMonthlyFunded();
     el.textContent   = `${diff < 0 ? '-' : ''}$${Math.abs(diff).toFixed(2)}`;
     el.style.color   = diff >= 0 ? '#10b981' : '#ef4444';
     el.style.display = '';
@@ -377,13 +377,28 @@ function calculateNonMonthlyListed() {
         .reduce((s, i) => s + i.amount, 0);
 }
 
+// Money transferred in: Record Spending entries tagged to this month's non-monthly categories
+function calculateNonMonthlyPaid() {
+    const currentIds = (data.wishlistCategories || []).filter(isCurrentMonthCategory).map(c => c.id);
+    return (data.spending || [])
+        .filter(s => currentIds.includes(parseInt(s.nonMonthlyId)))
+        .reduce((sum, s) => sum + s.amount, 0);
+}
+
+// Funded / Short = accumulated + transfers in - listed
+function calculateNonMonthlyFunded() {
+    return calculateNonMonthlyAccumulated() + calculateNonMonthlyPaid() - calculateNonMonthlyListed();
+}
+
 function renderNonMonthlyStats() {
     const accumulated = calculateNonMonthlyAccumulated();
+    const paid        = calculateNonMonthlyPaid();
     const monthName   = MONTH_NAMES[parseInt(getPSTDate().slice(5, 7)) - 1];
     const listed      = calculateNonMonthlyListed();
-    const diff        = accumulated - listed;
+    const diff        = calculateNonMonthlyFunded();
     document.getElementById('nm-accumulated').textContent = `$${accumulated.toFixed(2)}`;
-    document.getElementById('nm-rateLabel').textContent   = `${monthName} · $${Number(data.nonMonthlyRate).toFixed(2)} / day`;
+    document.getElementById('nm-rateLabel').textContent   = `${monthName} · $${Number(data.nonMonthlyRate).toFixed(2)} / day` +
+        (paid > 0 ? ` · +$${paid.toFixed(2)} transferred` : '');
     document.getElementById('nm-listed').previousElementSibling.textContent = `Total Listed (${monthName})`;
     document.getElementById('nm-listed').textContent      = `$${listed.toFixed(2)}`;
     const diffEl = document.getElementById('nm-diff');
@@ -435,7 +450,7 @@ function renderNmProposed() {
     if (!list) return;
     const items = data.nmProposed || [];
     const total = items.reduce((s, i) => s + i.amount, 0);
-    const funded = calculateNonMonthlyAccumulated() - calculateNonMonthlyListed();
+    const funded = calculateNonMonthlyFunded();
     const after  = funded - total;
 
     list.innerHTML = items.map(item => {
@@ -728,14 +743,6 @@ function saveProposed(id) {
     saveAndUpdate();
 }
 
-function moveProposedToWishlist(id) {
-    const item = data.proposed.find(item => item.id === id);
-    if (!item) return;
-    data.wishlist.push({ id: Date.now(), name: item.name, amount: item.amount, categoryId: 1 });
-    data.proposed = data.proposed.filter(item => item.id !== id);
-    saveAndUpdate();
-}
-
 // ============================================================================
 // WISHLIST & CATEGORY FUNCTIONS
 // ============================================================================
@@ -826,13 +833,6 @@ function saveWishlist(id) {
     item.name    = newName;
     item.amount  = newAmount;
     item.editing = false;
-    saveAndUpdate();
-}
-
-function moveWishlistToProposed(id) {
-    const item = data.wishlist.find(item => item.id === id);
-    if (!item) return;
-    data.proposed.push({ id: Date.now(), name: item.name, amount: item.amount });
     saveAndUpdate();
 }
 
@@ -941,7 +941,6 @@ function renderProposedList(available) {
                     </div>
                     <span class="item-amount">$${item.amount.toFixed(2)}</span>
                     <div class="item-buttons">
-                        <button class="move-btn" onclick="moveProposedToWishlist(${item.id})">→ Wish</button>
                         <button class="edit-btn" onclick="editProposed(${item.id})">Edit</button>
                         <button class="delete-btn" onclick="deleteProposed(${item.id})">Delete</button>
                     </div>
@@ -1034,7 +1033,6 @@ function renderWishlist() {
                                             </div>
                                             <span class="item-amount">$${item.amount.toFixed(2)}</span>
                                             <div class="item-buttons">
-                                                <button class="move-btn" onclick="moveWishlistToProposed(${item.id})">→ Proposed</button>
                                                 <button class="edit-btn" onclick="editWishlist(${item.id})">Edit</button>
                                                 <button class="delete-btn" onclick="deleteWishlist(${item.id})">Delete</button>
                                             </div>
