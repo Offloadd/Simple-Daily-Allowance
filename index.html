@@ -226,6 +226,11 @@
                         <div id="it-barTooltip" style="display:none; position:fixed; background:#1f2937; color:white; padding:8px 12px; border-radius:6px; font-size:12px; pointer-events:none; z-index:9999; box-shadow:0 4px 12px rgba(0,0,0,0.3);"></div>
                     </div>
 
+                    <!-- Snapshot to Google Sheet -->
+                    <div style="margin-bottom:15px;">
+                        <button onclick="sendSnapshotToSheet()">📤 Save snapshot to Google Sheet</button>
+                    </div>
+
                     <!-- Add Entry -->
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                         <span style="font-size:0.9em; color:#6b7280; font-weight:600;">Entries</span>
@@ -291,6 +296,17 @@
                             <input type="date" id="nonMonthlyStart">
                         </label>
                         <button onclick="updateNonMonthlySettings()">Update Non Monthly</button>
+                    </div>
+
+                    <!-- Google Sheet Backup -->
+                    <div style="margin-top: 20px; border-top: 1px solid #e5e7eb; padding-top: 20px;">
+                        <h3 style="color: #667eea; margin-bottom: 10px; font-size: 1.1em;">📤 Google Sheet Backup</h3>
+                        <div class="input-group">
+                            <input type="text" id="backupUrl" placeholder="Web app link from Apps Script">
+                            <input type="password" id="backupSecret" placeholder="Secret">
+                            <button onclick="saveBackupSettings()">Save</button>
+                        </div>
+                        <button onclick="sendSnapshotToSheet()">📤 Save snapshot to Google Sheet</button>
                     </div>
 
                     <!-- Allowance History -->
