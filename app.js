@@ -299,6 +299,19 @@ function updateSectionVisibility() {
             if (button) button.textContent = 'Show';
         }
     });
+
+    updateNmBadge();
+}
+
+// Shows the Non Monthly funded/short number beside the Show button while that section is hidden
+function updateNmBadge() {
+    const el = document.getElementById('nm-hiddenBadge');
+    if (!el) return;
+    if (data.sectionVisibility.wishList) { el.style.display = 'none'; return; }
+    const diff = calculateNonMonthlyAccumulated() - calculateNonMonthlyListed();
+    el.textContent   = `${diff < 0 ? '-' : ''}$${Math.abs(diff).toFixed(2)}`;
+    el.style.color   = diff >= 0 ? '#10b981' : '#ef4444';
+    el.style.display = '';
 }
 
 // ============================================================================
