@@ -148,16 +148,24 @@ async function loadUserData() {
                 billableTotal: firestoreData.billableTotal != null ? firestoreData.billableTotal : defaults.billableTotal,
                 sectionTitles: { ...defaults.sectionTitles, ...(firestoreData.sectionTitles || {}) }
             };
+
+            // First load after the Non Monthly pool was added: start it today
+            if (!firestoreData.nonMonthlyStart) {
+                data.nonMonthlyStart = getPSTDate();
+                saveData();
+            }
         } else {
             console.log('No data in Firestore, using defaults');
             data = getDefaultData();
             await saveAndUpdate();
         }
 
-        document.getElementById('dailyAllowance').value = data.dailyAllowance;
-        document.getElementById('startDate').value      = data.startDate;
-        document.getElementById('spendingDate').value   = new Date().toISOString().split('T')[0];
-        document.getElementById('it-date').value        = new Date().toISOString().split('T')[0];
+        document.getElementById('dailyAllowance').value  = data.dailyAllowance;
+        document.getElementById('startDate').value       = data.startDate;
+        document.getElementById('nonMonthlyRate').value  = data.nonMonthlyRate;
+        document.getElementById('nonMonthlyStart').value = data.nonMonthlyStart;
+        document.getElementById('spendingDate').value    = new Date().toISOString().split('T')[0];
+        document.getElementById('it-date').value         = new Date().toISOString().split('T')[0];
 
         updateDisplay();
     } catch (error) {
@@ -192,6 +200,8 @@ function getDefaultData() {
     return {
         dailyAllowance:    20,
         startDate:         new Date().toISOString().split('T')[0],
+        nonMonthlyRate:    10,
+        nonMonthlyStart:   new Date().toISOString().split('T')[0],
         lastAllowanceDate: new Date().toISOString().split('T')[0],
         lastLogCheck:      null,
         totalAccumulated:  20,
@@ -308,6 +318,35 @@ function updateSettings() {
     data.dailyAllowance = newAllowance;
     data.startDate = document.getElementById('startDate').value;
     saveAndUpdate();
+}
+
+// ============================================================================
+// NON MONTHLY RUNNING POOL FUNCTIONS
+// ============================================================================
+
+function updateNonMonthlySettings() {
+    data.nonMonthlyRate  = parseFloat(document.getElementById('nonMonthlyRate').value) || 0;
+    data.nonMonthlyStart = document.getElementById('nonMonthlyStart').value || getPSTDate();
+    saveAndUpdate();
+}
+
+function calculateNonMonthlyAccumulated() {
+    const start = new Date(data.nonMonthlyStart + 'T00:00:00');
+    const today = new Date(getPSTDate() + 'T00:00:00');
+    const days  = Math.round((today - start) / 86400000) + 1;
+    return days > 0 ? days * data.nonMonthlyRate : 0;
+}
+
+function renderNonMonthlyStats() {
+    const accumulated = calculateNonMonthlyAccumulated();
+    const listed      = (data.wishlist || []).reduce((s, i) => s + i.amount, 0);
+    const diff        = accumulated - listed;
+    document.getElementById('nm-accumulated').textContent = `$${accumulated.toFixed(2)}`;
+    document.getElementById('nm-rateLabel').textContent   = `$${Number(data.nonMonthlyRate).toFixed(2)} / day`;
+    document.getElementById('nm-listed').textContent      = `$${listed.toFixed(2)}`;
+    const diffEl = document.getElementById('nm-diff');
+    diffEl.textContent = `${diff < 0 ? '-' : ''}$${Math.abs(diff).toFixed(2)}`;
+    diffEl.style.color = diff >= 0 ? '#10b981' : '#ef4444';
 }
 
 // ============================================================================
@@ -697,6 +736,7 @@ function updateDisplay() {
     renderSpendingList();
     renderProposedList(available);
     renderWishlist();
+    renderNonMonthlyStats();
     renderCategoriesManagement();
     renderAllowanceHistory();
     renderAllowanceLog();
