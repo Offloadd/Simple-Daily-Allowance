@@ -207,6 +207,7 @@ function getDefaultData() {
         totalAccumulated:  20,
         spending:          [],
         proposed:          [],
+        nmProposed:        [],
         wishlist:          [],
         wishlistCategories: [{ id: 1, name: 'Unassigned', order: 0 }],
         allowanceHistory:  [],
@@ -356,13 +357,17 @@ function isCurrentMonthCategory(cat) {
     return !yearMatch || yearMatch[1] === year;
 }
 
+function calculateNonMonthlyListed() {
+    const currentIds = (data.wishlistCategories || []).filter(isCurrentMonthCategory).map(c => c.id);
+    return (data.wishlist || [])
+        .filter(i => currentIds.includes(i.categoryId))
+        .reduce((s, i) => s + i.amount, 0);
+}
+
 function renderNonMonthlyStats() {
     const accumulated = calculateNonMonthlyAccumulated();
     const monthName   = MONTH_NAMES[parseInt(getPSTDate().slice(5, 7)) - 1];
-    const currentIds  = (data.wishlistCategories || []).filter(isCurrentMonthCategory).map(c => c.id);
-    const listed      = (data.wishlist || [])
-        .filter(i => currentIds.includes(i.categoryId))
-        .reduce((s, i) => s + i.amount, 0);
+    const listed      = calculateNonMonthlyListed();
     const diff        = accumulated - listed;
     document.getElementById('nm-accumulated').textContent = `$${accumulated.toFixed(2)}`;
     document.getElementById('nm-rateLabel').textContent   = `${monthName} · $${Number(data.nonMonthlyRate).toFixed(2)} / day`;
@@ -371,6 +376,88 @@ function renderNonMonthlyStats() {
     const diffEl = document.getElementById('nm-diff');
     diffEl.textContent = `${diff < 0 ? '-' : ''}$${Math.abs(diff).toFixed(2)}`;
     diffEl.style.color = diff >= 0 ? '#10b981' : '#ef4444';
+}
+
+// ============================================================================
+// NON MONTHLY PROPOSED FUNCTIONS
+// ============================================================================
+
+function addNmProposed() {
+    const name   = document.getElementById('nmpName').value.trim();
+    const amount = parseFloat(document.getElementById('nmpAmount').value);
+    if (!name || !amount || amount <= 0) { alert('Please fill in name and cost'); return; }
+    if (!data.nmProposed) data.nmProposed = [];
+    data.nmProposed.push({ id: Date.now(), name, amount });
+    document.getElementById('nmpName').value   = '';
+    document.getElementById('nmpAmount').value = '';
+    saveAndUpdate();
+}
+
+function deleteNmProposed(id) {
+    data.nmProposed = (data.nmProposed || []).filter(item => item.id !== id);
+    saveAndUpdate();
+}
+
+function editNmProposed(id) {
+    const item = (data.nmProposed || []).find(i => i.id === id);
+    if (!item) return;
+    item.editing = true;
+    renderNmProposed();
+}
+
+function saveNmProposed(id) {
+    const item = (data.nmProposed || []).find(i => i.id === id);
+    if (!item) return;
+    const newName   = document.getElementById(`nmp-name-${id}`).value.trim();
+    const newAmount = parseFloat(document.getElementById(`nmp-amount-${id}`).value);
+    if (!newName || !newAmount || newAmount <= 0) { alert('Please enter valid name and cost'); return; }
+    item.name    = newName;
+    item.amount  = newAmount;
+    item.editing = false;
+    saveAndUpdate();
+}
+
+function renderNmProposed() {
+    const list = document.getElementById('nmpList');
+    if (!list) return;
+    const items = data.nmProposed || [];
+    const total = items.reduce((s, i) => s + i.amount, 0);
+    const funded = calculateNonMonthlyAccumulated() - calculateNonMonthlyListed();
+    const after  = funded - total;
+
+    list.innerHTML = items.map(item => {
+        if (item.editing) {
+            return `
+                <li class="item proposed-item editing">
+                    <div class="item-details">
+                        <input type="text" id="nmp-name-${item.id}" class="edit-name-input" value="${item.name}">
+                        <input type="number" id="nmp-amount-${item.id}" class="edit-amount-input" value="${item.amount}" step="0.01" min="0">
+                    </div>
+                    <div class="item-buttons">
+                        <button class="save-btn" onclick="saveNmProposed(${item.id})">Save</button>
+                        <button class="delete-btn" onclick="deleteNmProposed(${item.id})">Delete</button>
+                    </div>
+                </li>`;
+        }
+        return `
+            <li class="item proposed-item">
+                <div class="item-details">
+                    <div class="item-name">${item.name}</div>
+                </div>
+                <span class="item-amount">$${item.amount.toFixed(2)}</span>
+                <div class="item-buttons">
+                    <button class="edit-btn" onclick="editNmProposed(${item.id})">Edit</button>
+                    <button class="delete-btn" onclick="deleteNmProposed(${item.id})">Delete</button>
+                </div>
+            </li>`;
+    }).join('');
+
+    document.getElementById('nmpTotal').textContent  = `$${total.toFixed(2)}`;
+    const fundedEl = document.getElementById('nmpFunded');
+    fundedEl.textContent = `${funded < 0 ? '-' : ''}$${Math.abs(funded).toFixed(2)}`;
+    const afterEl = document.getElementById('nmpAfter');
+    afterEl.textContent = `${after < 0 ? '-' : ''}$${Math.abs(after).toFixed(2)}`;
+    afterEl.className   = after >= 0 ? 'proposed-totals-amount totals-positive' : 'proposed-totals-amount totals-negative';
 }
 
 // ============================================================================
@@ -761,6 +848,7 @@ function updateDisplay() {
     renderProposedList(available);
     renderWishlist();
     renderNonMonthlyStats();
+    renderNmProposed();
     renderCategoriesManagement();
     renderAllowanceHistory();
     renderAllowanceLog();
