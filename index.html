@@ -107,6 +107,31 @@
                         </div>
                     </div>
 
+                    <!-- Non Monthly Proposed -->
+                    <div style="margin-bottom:25px;">
+                        <h3 style="color:#667eea; margin-bottom:10px; font-size:1.1em;">Proposed</h3>
+                        <div class="input-group">
+                            <input type="text" id="nmpName" placeholder="What do you want to buy?">
+                            <input type="number" id="nmpAmount" placeholder="Estimated cost" step="0.01" min="0">
+                            <button onclick="addNmProposed()">Add to List</button>
+                        </div>
+                        <ul class="item-list" id="nmpList"></ul>
+                        <div class="proposed-totals">
+                            <div class="proposed-totals-item">
+                                <div class="proposed-totals-label">Total Proposed</div>
+                                <div class="proposed-totals-amount" id="nmpTotal">$0.00</div>
+                            </div>
+                            <div class="proposed-totals-item">
+                                <div class="proposed-totals-label">Funded / Short</div>
+                                <div class="proposed-totals-amount" id="nmpFunded">$0.00</div>
+                            </div>
+                            <div class="proposed-totals-item">
+                                <div class="proposed-totals-label">Remaining After</div>
+                                <div class="proposed-totals-amount" id="nmpAfter">$0.00</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Add Item -->
                     <div class="input-group">
                         <input type="text" id="wishlistName" placeholder="Item name">
