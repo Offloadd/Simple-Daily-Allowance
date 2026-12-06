@@ -164,6 +164,8 @@ async function loadUserData() {
         document.getElementById('startDate').value       = data.startDate;
         document.getElementById('nonMonthlyRate').value  = data.nonMonthlyRate;
         document.getElementById('nonMonthlyStart').value = data.nonMonthlyStart;
+        document.getElementById('backupUrl').value       = data.backupUrl || '';
+        document.getElementById('backupSecret').value    = data.backupSecret || '';
         document.getElementById('spendingDate').value    = new Date().toISOString().split('T')[0];
         document.getElementById('it-date').value         = new Date().toISOString().split('T')[0];
 
@@ -208,6 +210,8 @@ function getDefaultData() {
         spending:          [],
         proposed:          [],
         nmProposed:        [],
+        backupUrl:         '',
+        backupSecret:      '',
         wishlist:          [],
         wishlistCategories: [{ id: 1, name: 'Unassigned', order: 0 }],
         allowanceHistory:  [],
@@ -486,6 +490,52 @@ function renderNmProposed() {
     const afterEl = document.getElementById('nmpAfter');
     afterEl.textContent = `${after < 0 ? '-' : ''}$${Math.abs(after).toFixed(2)}`;
     afterEl.className   = after >= 0 ? 'proposed-totals-amount totals-positive' : 'proposed-totals-amount totals-negative';
+}
+
+// ============================================================================
+// GOOGLE SHEET SNAPSHOT BACKUP
+// ============================================================================
+
+function saveBackupSettings() {
+    data.backupUrl    = document.getElementById('backupUrl').value.trim();
+    data.backupSecret = document.getElementById('backupSecret').value.trim();
+    saveAndUpdate();
+    alert('Sheet backup settings saved.');
+}
+
+function buildSnapshot() {
+    const entries = data.incomeEntries || [];
+    return {
+        dailyBalance:   data.totalAccumulated - calculateTotalSpent(),
+        nonDailyFunded: calculateNonMonthlyFunded(),
+        incomeTotal:    entries.reduce((s, e) => s + e.amount, 0),
+        incomeEntries:  [...entries]
+            .sort((x, y) => x.date.localeCompare(y.date))
+            .map(e => ({ date: e.date, source: e.source, amount: e.amount, note: e.note || '' }))
+    };
+}
+
+async function sendSnapshotToSheet() {
+    if (!data.backupUrl || !data.backupSecret) {
+        alert('Add your Google Sheet link and secret in Settings first (Google Sheet Backup).');
+        return;
+    }
+    try {
+        const res = await fetch(data.backupUrl, {
+            method:  'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body:    JSON.stringify({ secret: data.backupSecret, snapshot: buildSnapshot() })
+        });
+        const out = await res.json();
+        if (out.ok) {
+            alert(`✅ Snapshot saved to your sheet (${out.incomeRows} income lines).`);
+        } else {
+            alert('The sheet said: ' + (out.error || 'unknown error'));
+        }
+    } catch (error) {
+        console.error('Snapshot error:', error);
+        alert('Could not confirm the snapshot went through. Check the App Snapshots tab in your sheet before trying again.');
+    }
 }
 
 // ============================================================================
