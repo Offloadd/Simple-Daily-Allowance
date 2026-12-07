@@ -24,6 +24,11 @@
         <!-- Main App (hidden until authenticated) -->
         <div id="appSection" style="display: none;">
 
+            <!-- Save Snapshot (top right) -->
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 15px;">
+                <button onclick="sendSnapshotToSheet()" style="padding: 8px 14px; font-size: 0.9em;">📤 Save snapshot</button>
+            </div>
+
             <!-- Title + Balance Header -->
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; flex-wrap: wrap; gap: 15px;">
                 <h2 style="color: #667eea; font-size: 1.4em; margin: 0;">Available Balance</h2>
@@ -224,11 +229,6 @@
                         </div>
                         <!-- Tooltip -->
                         <div id="it-barTooltip" style="display:none; position:fixed; background:#1f2937; color:white; padding:8px 12px; border-radius:6px; font-size:12px; pointer-events:none; z-index:9999; box-shadow:0 4px 12px rgba(0,0,0,0.3);"></div>
-                    </div>
-
-                    <!-- Snapshot to Google Sheet -->
-                    <div style="margin-bottom:15px;">
-                        <button onclick="sendSnapshotToSheet()">📤 Save snapshot to Google Sheet</button>
                     </div>
 
                     <!-- Add Entry -->
